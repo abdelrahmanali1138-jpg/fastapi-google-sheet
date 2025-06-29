@@ -1,0 +1,16 @@
+from fastapi import FastAPI
+import pandas as pd
+import uvicorn
+
+app = FastAPI()
+
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1CdYgRWZzOKTrqsK6CRQGeHIa5pYJk9mI2g64t4oNeXk/export?format=csv"
+
+@app.get("/")
+def home():
+    return {"message": "FastAPI يعمل على Replit ✅"}
+
+@app.get("/data")
+def get_data():
+    df = pd.read_csv(SHEET_URL)
+    return df.to_dict(orient="records")
