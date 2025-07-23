@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>📊 لوحة البيانات من Google Sheets</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      direction: rtl;
+      background-color: #f9f9f9;
+      padding: 20px;
+    }
+    h2, h3 {
+      color: #333;
+    }
+    .chart-container {
+      max-width: 900px;
+      margin: 30px auto;
+      background-color: white;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    canvas {
+      width: 100% !important;
+      height: 400px !important;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 40px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+    th {
+      background-color: #eee;
+    }
+    .latest-info {
+      background-color: #fff3cd;
+      padding: 15px;
+      border: 1px solid #ffeeba;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>📊 لوحة البيانات </h2>
+
+  <div class="latest-info" id="latest-info">📅 جارٍ تحميل البيانات...</div>
+
+  <div class="chart-container">
+    <h3>📈 درجة الحرارة (Temp)</h3>
+    <canvas id="tempChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>📈 الرطوبة الجوية (Humidity)</h3>
+    <canvas id="humidityChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>📈 حرارة التربة (SoilTemp)</h3>
+    <canvas id="soilChart"></canvas>
+  </div>
+
+  <div class="chart-container">
+    <h3>📈 درجة الحرارة المعدلة (Temp )</h3>
+    <canvas id="adjustedTempChart"></canvas>
+  </div>
+
+  <h3>📋 جدول البيانات</h3>
+  <table id="data-table">
+    <thead></thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const apiUrl = "https://e0f51581-10b9-44b8-a9fd-ca4b2a3055bc-00-8gye3lzvdaf6.riker.replit.dev/data";
+
+    fetch(apiUrl)
+      .then(res => res.json())
+      .then(data => {
+        // ✅ تعديل درجة الحرارة
+        data.forEach(row => {
+          const temp = Number(row["Temp"]);
+          row["درجة الحرارة المعدلة"] = isNaN(temp) ? null : (temp + 3).toFixed(2);
+        });
+
+        const last = data[data.length - 1];
+
+        let alerts = "";
+        if (Number(last["Temp"]) > 30) alerts += "⚠️ درجة الحرارة مرتفعة جدًا!<br>";
+        if (Number(last["Humidity"]) > 70) alerts += "⚠️ الرطوبة أعلى من الحد المسموح!<br>";
+        if (Number(last["SoilTemp"]) > 35) alerts += "⚠️ حرارة التربة غير آمنة!<br>";
+
+        document.getElementById("latest-info").innerHTML = `
+          📅 <strong>${last["Date"]}</strong> 🕒 <strong>${last["Time"]}</strong><br>
+          🌡️ الحرارة: <strong>${last["Temp"]}</strong> | 💧 الرطوبة: <strong>${last["Humidity"]}</strong> | 🌱 حرارة التربة: <strong>${last["SoilTemp"]}</strong><br>
+          🔧 درجة الحرارة المعدلة: <strong>${last["درجة الحرارة المعدلة"]}</strong><br>
+          <br>
+          ${alerts ? "<div style='color:red;font-weight:bold'>" + alerts + "</div>" : "<span style='color:green'>✅ القيم ضمن النطاق الآمن.</span>"}
+        `;
+
+        // ✅ جدول
+        const tableHead = document.querySelector("#data-table thead");
+        const tableBody = document.querySelector("#data-table tbody");
+        const columns = Object.keys(data[0]);
+
+        tableHead.innerHTML = "<tr>" + columns.map(col => `<th>${col}</th>`).join('') + "</tr>";
+        tableBody.innerHTML = data.map(row =>
+          "<tr>" + columns.map(col => `<td>${row[col]}</td>`).join('') + "</tr>"
+        ).join('');
+
+        // ✅ رسوم بيانية
+        const labels = data.map(row => row["Time"]);
+        const temps = data.map(row => Number(row["Temp"]) || 0);
+        const humidities = data.map(row => Number(row["Humidity"]) || 0);
+        const soilTemps = data.map(row => Number(row["SoilTemp"]) || 0);
+        const adjustedTemps = data.map(row => Number(row["درجة الحرارة المعدلة"]) || 0);
+
+        const createLineChart = (id, label, values, color) => {
+          const ctx = document.getElementById(id).getContext("2d");
+          new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: label,
+                data: values,
+                borderColor: color,
+                borderWidth: 2,
+                backgroundColor: 'transparent',
+                tension: 0.4,
+                pointRadius: 4,
+                fill: false
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                legend: {
+                  labels: {
+                    font: {
+                      size: 14
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  ticks: {
+                    color: "#555"
+                  },
+                  grid: {
+                    color: "#eee"
+                  }
+                },
+                y: {
+                  ticks: {
+                    color: "#555"
+                  },
+                  grid: {
+                    color: "#eee"
+                  }
+                }
+              }
+            }
+          });
+        };
+
+        createLineChart("tempChart", "Temp", temps, "rgba(255,99,132,1)");
+        createLineChart("humidityChart", "Humidity", humidities, "rgba(54,162,235,1)");
+        createLineChart("soilChart", "SoilTemp", soilTemps, "rgba(75,192,192,1)");
+        createLineChart("adjustedTempChart", "درجة الحرارة المعدلة", adjustedTemps, "rgba(255,165,0,1)");
+      });
+  </script>
+
+</body>
+</html>
