@@ -11,9 +11,68 @@
       background-color: #f9f9f9;
       padding: 20px;
     }
-    h2, h3 {
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 26px;
       color: #333;
     }
+
+    .header img {
+      height: 80px; /* ⬆️ كبرنا الصورة */
+      margin-left: 10px;
+    }
+
+    .latest-box {
+      background-color: #e3f2fd;
+      border: 1px solid #90caf9;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+    }
+
+    .latest-box h3 {
+      margin-top: 0;
+      color: #0d47a1;
+    }
+
+    .readings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .reading-card {
+      flex: 1 1 220px;
+      background-color: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 10px;
+      padding: 15px;
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    .alert {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    .safe {
+      color: green;
+    }
+
+    .danger {
+      color: red;
+    }
+
     .chart-container {
       max-width: 900px;
       margin: 30px auto;
@@ -23,40 +82,45 @@
       padding: 20px;
       box-shadow: 0 0 10px rgba(0,0,0,0.1);
     }
+
     canvas {
       width: 100% !important;
       height: 400px !important;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 40px;
     }
+
     th, td {
       padding: 10px;
       border: 1px solid #ccc;
       text-align: center;
     }
+
     th {
       background-color: #eee;
-    }
-    .latest-info {
-      background-color: #fff3cd;
-      padding: 15px;
-      border: 1px solid #ffeeba;
-      border-radius: 10px;
-      margin-bottom: 30px;
-      font-size: 18px;
-      line-height: 1.6;
     }
   </style>
 </head>
 <body>
 
-  <h2>📊 لوحة البيانات </h2>
+  <!-- ✅ الهيدر يحتوي العنوان والصورة -->
+  <div class="header">
+    <h2>📊 لوحة البيانات</h2>
+    <img src="/static/13.png" alt="الشعار">
+  </div>
 
-  <div class="latest-info" id="latest-info">📅 جارٍ تحميل البيانات...</div>
+  <!-- ✅ قسم آخر تحديث -->
+  <div class="latest-box" id="latest-info">
+    <h3>🕓 آخر تحديث للبيانات</h3>
+    <div id="last-updated-text">📅 جارٍ تحميل البيانات...</div>
+    <div class="readings" id="readings-cards"></div>
+  </div>
 
+  <!-- ✅ الرسوم البيانية -->
   <div class="chart-container">
     <h3>📈 درجة الحرارة (Temp)</h3>
     <canvas id="tempChart"></canvas>
@@ -73,10 +137,11 @@
   </div>
 
   <div class="chart-container">
-    <h3>📈 درجة الحرارة المعدلة (Temp )</h3>
+    <h3>📈 درجة الحرارة المعدلة (Temp)</h3>
     <canvas id="adjustedTempChart"></canvas>
   </div>
 
+  <!-- ✅ جدول البيانات -->
   <h3>📋 جدول البيانات</h3>
   <table id="data-table">
     <thead></thead>
@@ -89,28 +154,43 @@
     fetch(apiUrl)
       .then(res => res.json())
       .then(data => {
-        // ✅ تعديل درجة الحرارة
         data.forEach(row => {
           const temp = Number(row["Temp"]);
           row["درجة الحرارة المعدلة"] = isNaN(temp) ? null : (temp + 3).toFixed(2);
         });
 
         const last = data[data.length - 1];
+        const cardsContainer = document.getElementById("readings-cards");
 
-        let alerts = "";
-        if (Number(last["Temp"]) > 30) alerts += "⚠️ درجة الحرارة مرتفعة جدًا!<br>";
-        if (Number(last["Humidity"]) > 70) alerts += "⚠️ الرطوبة أعلى من الحد المسموح!<br>";
-        if (Number(last["SoilTemp"]) > 35) alerts += "⚠️ حرارة التربة غير آمنة!<br>";
-
-        document.getElementById("latest-info").innerHTML = `
-          📅 <strong>${last["Date"]}</strong> 🕒 <strong>${last["Time"]}</strong><br>
-          🌡️ الحرارة: <strong>${last["Temp"]}</strong> | 💧 الرطوبة: <strong>${last["Humidity"]}</strong> | 🌱 حرارة التربة: <strong>${last["SoilTemp"]}</strong><br>
-          🔧 درجة الحرارة المعدلة: <strong>${last["درجة الحرارة المعدلة"]}</strong><br>
-          <br>
-          ${alerts ? "<div style='color:red;font-weight:bold'>" + alerts + "</div>" : "<span style='color:green'>✅ القيم ضمن النطاق الآمن.</span>"}
+        // ✅ تحديث التاريخ والوقت
+        document.getElementById("last-updated-text").innerHTML = `
+          📅 <strong>${last["Date"]}</strong> 🕒 <strong>${last["Time"]}</strong>
         `;
 
-        // ✅ جدول
+        // ✅ تعريف القراءات والتنبيهات
+        const readings = [
+          { label: "🌡️ الحرارة", value: last["Temp"], limit: 30, key: "Temp" },
+          { label: "💧 الرطوبة", value: last["Humidity"], limit: 70, key: "Humidity" },
+          { label: "🌱 حرارة التربة", value: last["SoilTemp"], limit: 35, key: "SoilTemp" },
+          { label: "🔧 الحرارة المعدلة", value: last["درجة الحرارة المعدلة"], limit: 33, key: "درجة الحرارة المعدلة" }
+        ];
+
+        readings.forEach(reading => {
+          const safe = Number(reading.value) <= reading.limit;
+          const alertText = safe
+            ? "<div class='alert safe'>✅ آمنة</div>"
+            : `<div class='alert danger'>⚠️ ${reading.label} مرتفعة!</div>`;
+
+          cardsContainer.innerHTML += `
+            <div class="reading-card">
+              <strong>${reading.label}</strong><br>
+              ${reading.value}<br>
+              ${alertText}
+            </div>
+          `;
+        });
+
+        // ✅ الجدول
         const tableHead = document.querySelector("#data-table thead");
         const tableBody = document.querySelector("#data-table tbody");
         const columns = Object.keys(data[0]);
@@ -120,7 +200,7 @@
           "<tr>" + columns.map(col => `<td>${row[col]}</td>`).join('') + "</tr>"
         ).join('');
 
-        // ✅ رسوم بيانية
+        // ✅ البيانات للرسم البياني
         const labels = data.map(row => row["Time"]);
         const temps = data.map(row => Number(row["Temp"]) || 0);
         const humidities = data.map(row => Number(row["Humidity"]) || 0);
@@ -156,22 +236,8 @@
                 }
               },
               scales: {
-                x: {
-                  ticks: {
-                    color: "#555"
-                  },
-                  grid: {
-                    color: "#eee"
-                  }
-                },
-                y: {
-                  ticks: {
-                    color: "#555"
-                  },
-                  grid: {
-                    color: "#eee"
-                  }
-                }
+                x: { ticks: { color: "#555" }, grid: { color: "#eee" } },
+                y: { ticks: { color: "#555" }, grid: { color: "#eee" } }
               }
             }
           });

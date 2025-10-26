@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI
 import pandas as pd
 import uvicorn
@@ -23,3 +24,5 @@ if __name__ == "__main__":
 def dashboard():
     with open("dashboard.html", "r", encoding="utf-8") as f:
         return f.read()
+
+
